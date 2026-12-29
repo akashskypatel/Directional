@@ -177,7 +177,7 @@ SquareTopologyFixture make_square_topology_fixture() {
       mesh, *sourceAuthority, atlas.value(), rails);
   if (!network) throw std::runtime_error("network fixture failed");
   auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      mesh.F, static_cast<std::size_t>(mesh.V.rows()), *sourceAuthority,
+      mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V, *sourceAuthority,
       atlas.value(), network.value());
   if (!cutGraph) throw std::runtime_error("cut graph fixture failed");
   auto topology = GlobalTopologyPlan::make(

@@ -184,7 +184,7 @@ TopologyFixture make_topology_fixture(TriMesh mesh) {
       mesh, *sourceAuthority, atlas.value(), rails);
   if (!network) throw std::runtime_error("network fixture failed");
   auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      mesh.F, static_cast<std::size_t>(mesh.V.rows()), *sourceAuthority,
+      mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V, *sourceAuthority,
       atlas.value(), network.value());
   if (!cutGraph) throw std::runtime_error("cut graph fixture failed");
   auto topology = GlobalTopologyPlan::make(
@@ -2398,7 +2398,7 @@ TEST(RegionQuadMeshChainHardFeatures, BoundaryRailSquareIsDeclinedAtCornerSides)
   ASSERT_FALSE(rails.empty());
   auto network = FieldAlignedCurveNetwork::make(mesh, *sourceAuthority, atlas.value(), rails);
   ASSERT_TRUE(network);
-  auto cutGraph = g::SurfaceCutGraph::make(mesh.F, static_cast<std::size_t>(mesh.V.rows()),
+  auto cutGraph = g::SurfaceCutGraph::make(mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V,
                                            *sourceAuthority, atlas.value(), network.value());
   ASSERT_TRUE(cutGraph);
   auto topology = GlobalTopologyPlan::make(mesh.F, static_cast<std::size_t>(mesh.V.rows()),

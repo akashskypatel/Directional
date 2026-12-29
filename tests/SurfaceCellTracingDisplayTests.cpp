@@ -13,6 +13,8 @@
 #include <directional/validation/MeshValidator.h>
 #include <directional/visualization/SurfaceCellTracingDisplay.h>
 
+#include <Eigen/Eigenvalues>
+
 #include "TestFixturePaths.h"
 #include "../src/geometry/GlobalConformityBaselineSupport.h"
 
@@ -14287,60 +14289,6 @@ TEST(RailCornerSides, EveryTorusBandReadsItsFourCornersFromTheField) {
   }
 }
 
-TEST(RailCornerSides, WithoutRailFactsARailNodeIsRefusedAsBefore) {
-  const auto sides = rail_corner_sides(torus_rail_run(false), std::nullopt);
-  const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
-  ASSERT_NE(nullptr, failure);
-  EXPECT_EQ(directional::geometry::RegionCornerSidesFailureReason::UnsupportedArcKind,
-            failure->reason);
-}
-
-TEST(RailCornerSides, AFieldCornerOrFeatureVertexOnARailNodeIsRefusedWithItsReason) {
-  const FixtureRun &run = torus_rail_run(false);
-  const std::size_t vertex = rail_neighbours(run).begin()->first;
-  for (const bool feature : {false, true}) {
-    SCOPED_TRACE(feature ? "feature vertex" : "field corner");
-    auto facts = rail_facts_of(run);
-    (feature ? facts.featureVertices : facts.fieldCornerVertices)
-        .push_back(vertex_id(run, vertex));
-    const auto sides = rail_corner_sides(run, facts);
-    const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
-    ASSERT_NE(nullptr, failure);
-    EXPECT_EQ(feature ? directional::geometry::RegionCornerSidesFailureReason::RailNodeFeatureVertex
-                      : directional::geometry::RegionCornerSidesFailureReason::RailNodeFieldCorner,
-              failure->reason);
-    EXPECT_TRUE(failure->region.has_value());
-  }
-}
-
-TEST(RailCornerSides, SingularVerticesAreKeyedByVertexNotByNodeIndex) {
-  const FixtureRun &run = torus_rail_run(false);
-  const auto neighbours = rail_neighbours(run);
-  // A rail node whose node index is a vertex index that no rail uses. Naming that number as a
-  // singular vertex must not refuse the rail node; naming its vertex must.
-  std::optional<std::size_t> rail;
-  for (const auto &[vertex, reached] : neighbours) {
-    (void)reached;
-    const std::size_t node = node_of_vertex(run, vertex);
-    if (node != vertex && neighbours.count(node) == 0U) {
-      rail = vertex;
-      break;
-    }
-  }
-  ASSERT_TRUE(rail.has_value());
-  auto facts = rail_facts_of(run);
-  facts.singularVertices = {vertex_id(run, node_of_vertex(run, *rail))};
-  const auto accepted = rail_corner_sides(run, facts);
-  EXPECT_TRUE(std::holds_alternative<std::vector<directional::geometry::RegionCornerSides>>(accepted))
-      << corner_sides_outcome(accepted);
-  facts.singularVertices = {vertex_id(run, *rail)};
-  const auto sides = rail_corner_sides(run, facts);
-  const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
-  ASSERT_NE(nullptr, failure);
-  EXPECT_EQ(directional::geometry::RegionCornerSidesFailureReason::RailNodeSingularVertex,
-            failure->reason);
-}
-
 namespace {
 
 // Nodes of the plan that are cut junctions: exactly two incidences, both cut arcs, and no
@@ -14382,6 +14330,258 @@ std::map<std::size_t, std::size_t> cut_junction_vertices(const FixtureRun &run) 
 }
 
 } // namespace
+
+namespace {
+
+// A renumbered copy of the torus: vertex i moves to vertex[i], each original face's
+// corners are cyclically rotated by rotation[face], and row r of the faces is original
+// face faceOrder[r]. The copies are the shuffles of CLAUDE_mk_variants.py, seeds 1 and 3.
+struct TorusRenumbering {
+  std::vector<int> vertex;
+  std::vector<int> rotation;
+  std::vector<int> faceOrder;
+};
+
+// Renumbered torus 1: the copy written by the seeded shuffle, in the same order.
+const TorusRenumbering &torus_renumbering_1() {
+  static const TorusRenumbering copy{
+    {
+      67, 35, 51, 25, 4, 16, 2, 68, 10, 45, 70, 12, 23, 19, 69, 18, 22, 5, 3, 30, 54, 39, 9, 40,
+      55, 36, 21, 29, 11, 7, 58, 61, 50, 47, 33, 41, 56, 13, 59, 52, 34, 42, 43, 65, 20, 62, 37,
+      14, 46, 71, 28, 44, 0, 49, 64, 38, 27, 24, 53, 66, 1, 31, 6, 26, 48, 60, 57, 63, 15, 32, 8,
+      17},
+    {
+      2, 0, 1, 0, 2, 1, 1, 2, 0, 1, 2, 2, 2, 2, 1, 0, 1, 2, 2, 0, 0, 2, 1, 1, 1, 2, 0, 1, 0, 1, 2,
+      2, 2, 2, 1, 2, 0, 0, 2, 0, 0, 0, 2, 2, 0, 1, 2, 1, 2, 1, 1, 1, 2, 2, 2, 2, 0, 1, 2, 2, 0, 2,
+      2, 0, 1, 0, 1, 1, 2, 2, 0, 2, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 1, 1, 2, 0, 0, 2, 0, 2, 2, 0, 0,
+      2, 1, 0, 2, 0, 0, 0, 1, 0, 1, 0, 1, 0, 2, 0, 1, 1, 0, 0, 0, 1, 2, 0, 2, 1, 2, 2, 1, 1, 2, 1,
+      1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 0, 1, 2, 2, 0, 2, 1, 0, 0, 0},
+    {
+      11, 81, 89, 77, 117, 52, 0, 33, 45, 119, 127, 118, 14, 136, 28, 22, 103, 50, 42, 30, 29, 40,
+      19, 3, 113, 130, 59, 100, 68, 66, 102, 91, 133, 74, 122, 35, 88, 31, 47, 60, 18, 135, 70, 80,
+      23, 110, 111, 116, 131, 97, 108, 84, 61, 69, 10, 8, 5, 87, 46, 96, 128, 67, 83, 62, 93, 134,
+      92, 34, 105, 54, 43, 17, 78, 94, 139, 98, 36, 51, 140, 2, 85, 64, 142, 49, 13, 63, 24, 106,
+      55, 86, 73, 26, 12, 44, 25, 48, 107, 65, 79, 90, 99, 21, 58, 125, 124, 104, 75, 4, 71, 1,
+      126, 32, 72, 53, 20, 95, 38, 121, 120, 138, 141, 39, 6, 112, 27, 123, 16, 76, 15, 137, 82,
+      143, 7, 57, 115, 132, 56, 109, 129, 114, 41, 9, 37, 101}
+  };
+  return copy;
+}
+
+// Renumbered torus 3: the copy written by the seeded shuffle, in the same order.
+const TorusRenumbering &torus_renumbering_3() {
+  static const TorusRenumbering copy{
+    {
+      41, 50, 44, 49, 57, 68, 7, 26, 59, 5, 36, 18, 55, 39, 23, 29, 64, 70, 22, 48, 20, 13, 21, 31,
+      6, 15, 43, 38, 3, 11, 32, 66, 28, 56, 27, 46, 54, 17, 65, 19, 2, 37, 10, 4, 42, 0, 24, 63,
+      51, 52, 61, 9, 40, 25, 58, 62, 53, 34, 71, 45, 12, 14, 35, 33, 67, 1, 8, 60, 47, 16, 69, 30},
+    {
+      2, 2, 0, 2, 2, 1, 1, 0, 0, 1, 2, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 2, 2, 0, 1, 2, 2, 1, 2,
+      1, 2, 0, 0, 1, 0, 0, 0, 2, 2, 0, 0, 1, 1, 2, 1, 0, 2, 0, 1, 1, 1, 0, 1, 1, 1, 2, 1, 2, 2, 2,
+      2, 0, 2, 2, 1, 1, 2, 2, 2, 0, 1, 1, 1, 2, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 2, 2, 0, 0, 2, 2, 1,
+      1, 1, 2, 1, 2, 2, 1, 2, 1, 0, 2, 0, 2, 0, 1, 1, 2, 1, 1, 2, 2, 1, 0, 1, 0, 1, 1, 2, 1, 1, 1,
+      0, 0, 2, 2, 2, 0, 1, 2, 0, 2, 1, 0, 1, 0, 2, 1, 2, 2, 0, 0},
+    {
+      133, 106, 109, 92, 11, 40, 13, 23, 9, 104, 47, 32, 130, 73, 77, 18, 100, 138, 83, 67, 49, 35,
+      87, 76, 124, 110, 26, 24, 88, 33, 93, 27, 45, 42, 41, 63, 74, 129, 78, 98, 56, 17, 142, 122,
+      128, 54, 70, 12, 14, 22, 62, 50, 51, 140, 111, 117, 123, 68, 7, 39, 89, 60, 3, 113, 2, 132,
+      38, 64, 21, 96, 97, 1, 6, 94, 99, 95, 90, 5, 31, 15, 137, 118, 131, 29, 126, 134, 36, 114,
+      84, 58, 102, 28, 91, 127, 136, 65, 120, 61, 0, 25, 19, 121, 4, 52, 72, 107, 135, 116, 81,
+      119, 59, 34, 108, 101, 66, 37, 53, 16, 75, 44, 79, 125, 10, 143, 105, 103, 139, 71, 46, 80,
+      48, 8, 30, 141, 69, 115, 55, 86, 20, 43, 112, 57, 85, 82}
+  };
+  return copy;
+}
+
+// The torus of the committed fixture under a renumbering. Positions and the raw field
+// are the same; only the numbering moves. The field rows move with their faces.
+FixtureRun run_renumbered_torus(const TorusRenumbering &copy) {
+  directional::TriMesh source;
+  const auto stem = directional::tests::benchmark_fixture_path("milestone-g/torus");
+  if (!directional::readOBJ(stem.string() + ".obj", source)) {
+    throw std::runtime_error("Failed to read fixture torus");
+  }
+  std::ifstream stream(stem.string() + ".rawfield");
+  int degree = 0;
+  int faces = 0;
+  if (!(stream >> degree >> faces) || degree != 4 || faces != source.F.rows()) {
+    throw std::runtime_error("Invalid rawfield for torus");
+  }
+  Eigen::MatrixXd raw(faces, 12);
+  for (int face = 0; face < faces; ++face) {
+    for (int column = 0; column < 12; ++column) stream >> raw(face, column);
+  }
+  const auto vertices = static_cast<int>(source.V.rows());
+  if (static_cast<int>(copy.vertex.size()) != vertices ||
+      static_cast<int>(copy.rotation.size()) != faces ||
+      static_cast<int>(copy.faceOrder.size()) != faces) {
+    throw std::runtime_error("Renumbering does not cover the torus");
+  }
+  Eigen::MatrixXd renumberedV(vertices, 3);
+  for (int old = 0; old < vertices; ++old) {
+    renumberedV.row(copy.vertex[static_cast<std::size_t>(old)]) = source.V.row(old);
+  }
+  Eigen::MatrixXi renumberedF(faces, 3);
+  Eigen::MatrixXd renumberedRaw(faces, 12);
+  for (int row = 0; row < faces; ++row) {
+    const auto original = static_cast<std::size_t>(copy.faceOrder[static_cast<std::size_t>(row)]);
+    const int turn = copy.rotation[original];
+    for (int corner = 0; corner < 3; ++corner) {
+      renumberedF(row, corner) = copy.vertex[static_cast<std::size_t>(
+          source.F(static_cast<int>(original), (corner + turn) % 3))];
+    }
+    renumberedRaw.row(row) = raw.row(static_cast<int>(original));
+  }
+  FixtureRun run;
+  run.mesh.set_mesh(renumberedV, renumberedF);
+  run.result = directional::pipeline::remesh_from_raw_cross_field(
+      run.mesh.V, run.mesh.F, renumberedRaw, surface_cell_options(-1));
+  return run;
+}
+
+// Angle of each vertex round the torus axis. The axis is the direction of least variance of
+// the vertices, the major circle lies in the other two.
+std::vector<double> torus_major_angles(const Eigen::MatrixXd &V) {
+  const Eigen::RowVector3d centre = V.colwise().mean();
+  const Eigen::MatrixXd X = V.rowwise() - centre;
+  const Eigen::Matrix3d covariance = X.transpose() * X / static_cast<double>(V.rows());
+  const Eigen::SelfAdjointEigenSolver<Eigen::Matrix3d> solver(covariance);
+  const Eigen::Vector3d e1 = solver.eigenvectors().col(2);
+  const Eigen::Vector3d e2 = solver.eigenvectors().col(1);
+  std::vector<double> angles;
+  for (Eigen::Index v = 0; v < X.rows(); ++v) {
+    const Eigen::Vector3d p = X.row(v).transpose();
+    angles.push_back(std::atan2(p.dot(e2), p.dot(e1)));
+  }
+  return angles;
+}
+
+double angular_gap(const double a, const double b) {
+  const double full = 2.0 * std::numbers::pi;
+  const double difference = std::fmod(std::fabs(a - b), full);
+  return std::min(difference, full - difference);
+}
+
+// Ends of the cut arcs of a run: each maximal path of cut edges whose inner vertices are not
+// rail vertices, as the pair of rail vertices it joins (smaller index first).
+std::vector<std::pair<std::size_t, std::size_t>> cut_arc_ends(const FixtureRun &run) {
+  const auto &graph = run.result.surfaceCellContext.productSnapshots.surfaceCutGraph;
+  if (!graph) throw std::runtime_error("run kept no cut graph");
+  std::set<std::size_t> rails;
+  for (const auto &edge : network_of(run).mandatory_edges()) {
+    rails.insert(edge.sourceEdge.first().index());
+    rails.insert(edge.sourceEdge.second().index());
+  }
+  std::map<std::size_t, std::vector<std::size_t>> adjacency;
+  for (const auto &edge : graph->cut_edges()) {
+    adjacency[edge.first().index()].push_back(edge.second().index());
+    adjacency[edge.second().index()].push_back(edge.first().index());
+  }
+  std::vector<std::pair<std::size_t, std::size_t>> arcs;
+  for (const auto &[start, neighbours] : adjacency) {
+    if (rails.count(start) == 0U) continue;
+    for (const std::size_t first : neighbours) {
+      std::size_t previous = start;
+      std::size_t current = first;
+      while (rails.count(current) == 0U) {
+        const auto &next = adjacency.at(current);
+        const std::size_t step = next[0] == previous ? next[1] : next[0];
+        previous = current;
+        current = step;
+      }
+      if (start < current) arcs.push_back({start, current});
+    }
+  }
+  return arcs;
+}
+
+// A produced renumbered torus has four cut arcs, one per strip, and each arc's two rail ends
+// lie at the same angle round the torus: the cut runs along a meridian, not slantwise.
+void expect_cut_arcs_stay_on_their_ring_position(const FixtureRun &run) {
+  ASSERT_TRUE(run.result.is_produced())
+      << run.result.diagnostics.terminalFailureStage << " "
+      << run.result.diagnostics.terminalFailureCode;
+  const auto arcs = cut_arc_ends(run);
+  ASSERT_EQ(4U, arcs.size());
+  const auto angles = torus_major_angles(run.mesh.V);
+  for (const auto &[start, end] : arcs) {
+    EXPECT_LT(angular_gap(angles[start], angles[end]), 1e-6)
+        << "cut arc " << start << " to " << end << " drifts round the ring";
+  }
+}
+
+} // namespace
+
+// Renumbered torus, seed 1: its cut arcs end on the same ring position.
+TEST(TorusCutRule, RenumberedTorusOneCutArcsEndOnTheSameRingPosition) {
+  expect_cut_arcs_stay_on_their_ring_position(run_renumbered_torus(torus_renumbering_1()));
+}
+
+// Renumbered torus, seed 3: refused before the shortest-arc rule; now produced, with the
+// same ring positions.
+TEST(TorusCutRule, RenumberedTorusThreeIsProducedWithCutArcsOnTheSameRingPosition) {
+  expect_cut_arcs_stay_on_their_ring_position(run_renumbered_torus(torus_renumbering_3()));
+}
+
+TEST(RailCornerSides, WithoutRailFactsARailNodeIsRefusedAsBefore) {
+  const auto sides = rail_corner_sides(torus_rail_run(false), std::nullopt);
+  const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(directional::geometry::RegionCornerSidesFailureReason::UnsupportedArcKind,
+            failure->reason);
+}
+
+TEST(RailCornerSides, AFieldCornerOrFeatureVertexOnARailNodeIsRefusedWithItsReason) {
+  const FixtureRun &run = torus_rail_run(false);
+  const std::size_t vertex = rail_neighbours(run).begin()->first;
+  for (const bool feature : {false, true}) {
+    SCOPED_TRACE(feature ? "feature vertex" : "field corner");
+    auto facts = rail_facts_of(run);
+    (feature ? facts.featureVertices : facts.fieldCornerVertices)
+        .push_back(vertex_id(run, vertex));
+    const auto sides = rail_corner_sides(run, facts);
+    const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+    ASSERT_NE(nullptr, failure);
+    EXPECT_EQ(feature ? directional::geometry::RegionCornerSidesFailureReason::RailNodeFeatureVertex
+                      : directional::geometry::RegionCornerSidesFailureReason::RailNodeFieldCorner,
+              failure->reason);
+    EXPECT_TRUE(failure->region.has_value());
+  }
+}
+
+TEST(RailCornerSides, SingularVerticesAreKeyedByVertexNotByNodeIndex) {
+  const FixtureRun &run = torus_rail_run(false);
+  const auto neighbours = rail_neighbours(run);
+  // A rail node whose node index is a vertex index that no rail uses. Naming that number as a
+  // singular vertex must not refuse the rail node; naming its vertex must.
+  // The sampled number must also not be the vertex of a cut junction, which is refused for good.
+  std::set<std::size_t> junctionVertices;
+  for (const auto &[junctionNode, junctionVertex] : cut_junction_vertices(run)) {
+    (void)junctionNode;
+    junctionVertices.insert(junctionVertex);
+  }
+  std::optional<std::size_t> rail;
+  for (const auto &[vertex, reached] : neighbours) {
+    (void)reached;
+    const std::size_t node = node_of_vertex(run, vertex);
+    if (node != vertex && neighbours.count(node) == 0U && junctionVertices.count(node) == 0U) {
+      rail = vertex;
+      break;
+    }
+  }
+  ASSERT_TRUE(rail.has_value());
+  auto facts = rail_facts_of(run);
+  facts.singularVertices = {vertex_id(run, node_of_vertex(run, *rail))};
+  const auto accepted = rail_corner_sides(run, facts);
+  EXPECT_TRUE(std::holds_alternative<std::vector<directional::geometry::RegionCornerSides>>(accepted))
+      << corner_sides_outcome(accepted);
+  facts.singularVertices = {vertex_id(run, *rail)};
+  const auto sides = rail_corner_sides(run, facts);
+  const auto *failure = std::get_if<directional::geometry::RegionCornerSidesFailure>(&sides);
+  ASSERT_NE(nullptr, failure);
+  EXPECT_EQ(directional::geometry::RegionCornerSidesFailureReason::RailNodeSingularVertex,
+            failure->reason);
+}
 
 TEST(RailCornerSides, ACutJunctionIsStraightSoTheDoubleSeamBandsHaveNoCornerThere) {
   const FixtureRun &run = torus_rail_run(false);

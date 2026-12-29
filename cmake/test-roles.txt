@@ -38,6 +38,7 @@ directional_compiled_api_tests contract-required CutGraphDisplay.*
 directional_compiled_api_tests contract-required CoincidenceFeatureThreshold.* # shared coincidence threshold: exact formula of a feature
 directional_compiled_api_tests contract-required RegionFillTorusBands.* # torus bands with seam arcs: fragment darts, disc triangulation, square map
 directional_compiled_api_tests contract-required RailCornerSides.* # rail corners: straight rail nodes from the field facts, refusals by reason
+directional_compiled_api_tests contract-required TorusCutRule.* # torus cut rule: renumbered torus cut arcs end on the same ring position (seeds 1 and 3)
 directional_compiled_api_tests contract-required FieldAlignedNetworkPolylines.*
 directional_compiled_api_tests contract-required GuiRemeshMapping.* # GUI backend selection, quad output and refusal mapping
 directional_compiled_api_tests contract-required GuiFieldSource.* # GUI field source named in refusals: calculated and uploaded fields

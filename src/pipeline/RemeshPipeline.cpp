@@ -14108,7 +14108,7 @@ remesh_from_raw_cross_field_single_pass(
     }
     tracingOptions.fieldAlignedNetwork = &*fieldAlignedNetworkProduct;
     auto surfaceCutGraphBuild = geometry::SurfaceCutGraph::make(
-        meshWhole.F, static_cast<std::size_t>(meshWhole.V.rows()),
+        meshWhole.F, static_cast<std::size_t>(meshWhole.V.rows()), meshWhole.V,
         *sourceTopologyRegionsProduct, *fieldTransportAtlasProduct,
         *fieldAlignedNetworkProduct);
     if (!surfaceCutGraphBuild) {

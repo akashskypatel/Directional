@@ -2008,7 +2008,7 @@ directional::geometry::SurfaceCutGraph build_surface_cut_graph(
     const directional::authority::FieldTransportAtlas &atlas,
     const FieldAlignedCurveNetwork &network) {
   auto built = directional::geometry::SurfaceCutGraph::make(
-      mesh.F, static_cast<std::size_t>(mesh.V.rows()), sourceAuthority, atlas, network);
+      mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V, sourceAuthority, atlas, network);
   if (!built) {
     const char *code = directional::geometry::surface_cut_graph_error_code_name(
         built.error().code);
@@ -2907,6 +2907,95 @@ Eigen::MatrixXd read_cp4c_rawfield(const std::filesystem::path &path,
 
 } // namespace
 
+namespace {
+
+// A flat ring: n vertices on the unit circle, n outer vertices at the given radii, and two
+// triangles per sector between the loops. Its two boundary loops are the rails.
+TriMesh make_ring_strip_mesh(const std::vector<double> &outerRadii) {
+  const int n = static_cast<int>(outerRadii.size());
+  Eigen::MatrixXd vertices(2 * n, 3);
+  for (int i = 0; i < n; ++i) {
+    const double angle = 2.0 * std::numbers::pi * i / n;
+    vertices.row(i) << std::cos(angle), std::sin(angle), 0.0;
+    vertices.row(n + i) << outerRadii[static_cast<std::size_t>(i)] * std::cos(angle),
+        outerRadii[static_cast<std::size_t>(i)] * std::sin(angle), 0.0;
+  }
+  Eigen::MatrixXi faces(2 * n, 3);
+  for (int i = 0; i < n; ++i) {
+    const int j = (i + 1) % n;
+    faces.row(2 * i) << i, j, n + j;
+    faces.row(2 * i + 1) << i, n + j, n + i;
+  }
+  TriMesh mesh;
+  mesh.set_mesh(vertices, faces);
+  return mesh;
+}
+
+// A 5 by 5 grid of unit cells with two interior cells removed: three boundary loops.
+TriMesh make_two_hole_grid_mesh() {
+  constexpr int side = 5;
+  const auto vertex = [](const int x, const int y) { return y * (side + 1) + x; };
+  Eigen::MatrixXd vertices((side + 1) * (side + 1), 3);
+  for (int y = 0; y <= side; ++y) {
+    for (int x = 0; x <= side; ++x) vertices.row(vertex(x, y)) << x, y, 0.0;
+  }
+  std::vector<Eigen::RowVector3i> rows;
+  for (int y = 0; y < side; ++y) {
+    for (int x = 0; x < side; ++x) {
+      if ((x == 1 || x == 3) && y == 2) continue;
+      const int a = vertex(x, y), b = vertex(x + 1, y), c = vertex(x + 1, y + 1),
+                d = vertex(x, y + 1);
+      rows.emplace_back(a, b, c);
+      rows.emplace_back(a, c, d);
+    }
+  }
+  Eigen::MatrixXi faces(static_cast<Eigen::Index>(rows.size()), 3);
+  for (std::size_t r = 0; r < rows.size(); ++r) faces.row(static_cast<Eigen::Index>(r)) = rows[r];
+  TriMesh mesh;
+  mesh.set_mesh(vertices, faces);
+  return mesh;
+}
+
+// Cut edges that SurfaceCutGraph::make publishes for a mesh with zero transport.
+std::vector<SourceEdgeTopologyKey> zero_transport_cut_edges(const TriMesh &mesh) {
+  const auto sourceAuthority = make_source_authority(mesh);
+  if (!sourceAuthority) throw std::runtime_error("source authority refused");
+  const auto atlas = zero_transport_atlas_for_semantic_success(mesh, *sourceAuthority);
+  const auto rails = rails_from_atlas(atlas.value());
+  const auto network = build_network(mesh, *sourceAuthority, atlas.value(), rails);
+  const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
+      mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V, *sourceAuthority,
+      atlas.value(), network);
+  if (!cutGraph) throw std::runtime_error("cut graph refused");
+  return cutGraph.value().cut_edges();
+}
+
+} // namespace
+
+// A ring whose spoke at index 2 is strictly shorter than the others has that spoke as its one
+// shortest path between the two loops.
+TEST(SurfaceCutGraph, RingStripCutIsTheUniqueShortestSpoke) {
+  std::vector<double> radii(8, 2.0);
+  radii[2] = 1.5;
+  const TriMesh mesh = make_ring_strip_mesh(radii);
+  EXPECT_EQ(std::vector<SourceEdgeTopologyKey>{topology_edge(2, 8 + 2, 16U)},
+            zero_transport_cut_edges(mesh));
+}
+
+// Equal spokes tie on length and edge count, so the cut is the spoke with the lowest edge key.
+TEST(SurfaceCutGraph, RingStripTiedSpokesCutTheLowestEdgeKey) {
+  const TriMesh mesh = make_ring_strip_mesh(std::vector<double>(8, 2.0));
+  EXPECT_EQ(std::vector<SourceEdgeTopologyKey>{topology_edge(0, 8, 16U)},
+            zero_transport_cut_edges(mesh));
+}
+
+// Three boundary loops are outside the ring rule: the component keeps the tree cuts, and two
+// holes need at least one cut each to reach the outer loop.
+TEST(SurfaceCutGraph, ThreeLoopComponentKeepsTreeCuts) {
+  const TriMesh mesh = make_two_hole_grid_mesh();
+  EXPECT_GE(zero_transport_cut_edges(mesh).size(), 2U);
+}
+
 TEST(SurfaceCutGraph, AlreadyCellularNetworkPublishesEmptyCertifiedCutSet) {
   const TriMesh mesh = make_square_mesh();
   const auto sourceAuthority = make_source_authority(mesh);
@@ -2925,7 +3014,7 @@ TEST(SurfaceCutGraph, AlreadyCellularNetworkPublishesEmptyCertifiedCutSet) {
   ASSERT_TRUE(network);
 
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      mesh.F, static_cast<std::size_t>(mesh.V.rows()), *sourceAuthority,
+      mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V, *sourceAuthority,
       atlas.value(), network.value());
   ASSERT_TRUE(cutGraph);
   EXPECT_TRUE(cutGraph.value().cut_edges().empty());
@@ -3023,7 +3112,7 @@ build_cp4c_cut_graph_from_production_feature_authority(
   if (!network) return network.error();
 
   auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      mesh.F, static_cast<std::size_t>(mesh.V.rows()), *sourceAuthority,
+      mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V, *sourceAuthority,
       atlas.value(), network.value());
   if (!cutGraph) return cutGraph.error();
 
@@ -3184,7 +3273,7 @@ TEST(SurfaceCutGraph,
   const FieldAlignedCurveNetwork baselineNetwork = build_network(
       mesh, *sourceAuthority, baselineAtlas.value(), baselineRails);
   const auto baselineCutGraph = directional::geometry::SurfaceCutGraph::make(
-      mesh.F, static_cast<std::size_t>(mesh.V.rows()), *sourceAuthority,
+      mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V, *sourceAuthority,
       baselineAtlas.value(), baselineNetwork);
   ASSERT_TRUE(baselineCutGraph);
 
@@ -3197,7 +3286,7 @@ TEST(SurfaceCutGraph,
   const FieldAlignedCurveNetwork relabeledNetwork = build_network(
       mesh, *sourceAuthority, relabeledAtlas.value(), relabeledRails);
   const auto relabeledCutGraph = directional::geometry::SurfaceCutGraph::make(
-      mesh.F, static_cast<std::size_t>(mesh.V.rows()), *sourceAuthority,
+      mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V, *sourceAuthority,
       relabeledAtlas.value(), relabeledNetwork);
   ASSERT_TRUE(relabeledCutGraph);
 
@@ -3317,7 +3406,7 @@ TEST(SurfaceCutGraph, TraceCrossedSourceEdgeIsAdmissibleAndSubdividesBothArcs) {
       << "AG5 witness must retain at least one exact trace/source-edge crossing";
 
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()),
+      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()), fixture.mesh.V,
       *fixture.sourceAuthority, *fixture.atlas, *fixture.network);
   ASSERT_TRUE(cutGraph)
       << directional::geometry::surface_cut_graph_error_code_name(
@@ -3813,7 +3902,7 @@ TEST(SurfaceCutGraph, CutCrossingNodeRotationIsDerivedAtDegreeFour) {
   ASSERT_TRUE(fixture.atlas.has_value());
   ASSERT_TRUE(fixture.network.has_value());
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()),
+      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()), fixture.mesh.V,
       *fixture.sourceAuthority, *fixture.atlas, *fixture.network);
   ASSERT_TRUE(cutGraph);
   const auto plan = directional::geometry::GlobalTopologyPlan::make(
@@ -3857,7 +3946,7 @@ TEST(SurfaceCutGraph, CutSetSaturationProvesCellularityWhenSearchIsExhausted) {
   ASSERT_TRUE(fixture.atlas.has_value());
   ASSERT_TRUE(fixture.network.has_value());
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()),
+      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()), fixture.mesh.V,
       *fixture.sourceAuthority, *fixture.atlas, *fixture.network);
   ASSERT_TRUE(cutGraph)
       << directional::geometry::surface_cut_graph_error_code_name(
@@ -7468,7 +7557,7 @@ Cp4cReachabilityObservation observe_cp4c_witness(
   append_cp4c_terminal_event_report(report, *observation.network);
 
   auto cutGraphBuild = directional::geometry::SurfaceCutGraph::make(
-      observation.mesh.F, static_cast<std::size_t>(observation.mesh.V.rows()),
+      observation.mesh.F, static_cast<std::size_t>(observation.mesh.V.rows()), observation.mesh.V,
       *observation.sourceAuthority, *observation.atlas, *observation.network);
   if (!cutGraphBuild) {
     report << ";furthestStage=field-aligned-network;failedStage=surface-cut-graph"
@@ -11732,7 +11821,7 @@ TEST(GlobalTopologyPlan, Cp4c2CutGraphFailureLocalizationIsObservable) {
       producer->localizedSite == "none";
 
   auto cutGraphBuild = directional::geometry::SurfaceCutGraph::make(
-      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()),
+      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()), fixture.mesh.V,
       *fixture.sourceAuthority, *fixture.atlas, *fixture.network);
 
   std::ostringstream report;
@@ -12019,7 +12108,7 @@ TEST(SurfaceCutGraph,
   ASSERT_TRUE(fixture.atlas.has_value());
   ASSERT_TRUE(fixture.network.has_value());
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()),
+      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()), fixture.mesh.V,
       *fixture.sourceAuthority, *fixture.atlas, *fixture.network);
   ASSERT_TRUE(cutGraph)
       << directional::geometry::surface_cut_graph_error_code_name(
@@ -12067,7 +12156,7 @@ TEST(SurfaceCutGraph, EmptyNetworkOnClosedSurfaceIsRejectedWithTypedError) {
   ASSERT_TRUE(networkBuild.value().mandatory_edges().empty());
   ASSERT_TRUE(networkBuild.value().candidate_traces().empty());
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      mesh.F, static_cast<std::size_t>(mesh.V.rows()), *sourceAuthority,
+      mesh.F, static_cast<std::size_t>(mesh.V.rows()), mesh.V, *sourceAuthority,
       atlasBuild.value(), networkBuild.value());
   ASSERT_FALSE(cutGraph);
   EXPECT_EQ(directional::geometry::SurfaceCutGraphErrorCode::
@@ -15975,7 +16064,7 @@ TEST(ResolvedBranchCorrection,
       continue;
     }
     const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-        fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()),
+        fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()), fixture.mesh.V,
         *fixture.sourceAuthority, *fixture.atlas, *fixture.network);
     const std::vector<SourceEdgeTopologyKey> cuts =
         cutGraph ? cutGraph.value().cut_edges()
@@ -16028,7 +16117,7 @@ TEST(SurfaceCutGraph, PrescribedSphereSlideCarriersAreNeverCutCandidates) {
   ASSERT_FALSE(expectedCarriers.empty());
 
   auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()),
+      fixture.mesh.F, static_cast<std::size_t>(fixture.mesh.V.rows()), fixture.mesh.V,
       *fixture.sourceAuthority, *fixture.atlas, *fixture.network);
   const std::vector<directional::geometry::SurfaceCutCandidateEvidence>
       *evidence = nullptr;
@@ -16237,7 +16326,7 @@ TEST(M4CPScaleS4Prereq,
   // Re-running the unchanged production entry point after every diagnostic
   // subject must reproduce the pre-diagnostic production result exactly.
   const auto productAfterDiagnostics = directional::geometry::SurfaceCutGraph::make(
-      torus.mesh.F, static_cast<std::size_t>(torus.mesh.V.rows()),
+      torus.mesh.F, static_cast<std::size_t>(torus.mesh.V.rows()), torus.mesh.V,
       *torus.sourceAuthority, *torus.atlas, network);
   EXPECT_TRUE(static_cast<bool>(productAfterDiagnostics));
   bool decisionNeutral = false;
@@ -16421,7 +16510,7 @@ TEST(M4CPScaleS4,
   EXPECT_EQ(*positive.product, *reversed.product);
 
   const auto accelerated = directional::geometry::SurfaceCutGraph::make(
-      torus.mesh.F, static_cast<std::size_t>(torus.mesh.V.rows()),
+      torus.mesh.F, static_cast<std::size_t>(torus.mesh.V.rows()), torus.mesh.V,
       *torus.sourceAuthority, *torus.atlas, network);
   ASSERT_TRUE(static_cast<bool>(accelerated));
   const auto acceleratedDiagnostics =
@@ -16438,7 +16527,7 @@ TEST(M4CPScaleS4,
       directional::geometry::surface_cut_graph_test_detail::
           canonical_candidate_without_s4_for_test(
               torus.mesh.F, static_cast<std::size_t>(torus.mesh.V.rows()),
-              *torus.sourceAuthority, *torus.atlas, network,
+              torus.mesh.V, *torus.sourceAuthority, *torus.atlas, network,
               &referenceDiagnostics);
   const auto *referenceCandidate =
       std::get_if<directional::geometry::SurfaceCutGraphCandidate>(&reference);
@@ -19206,7 +19295,7 @@ TEST(TraceTerminationCorrection,
           << " slideStops=" << slideStops << " carrierEnds=" << carrierEnds.str()
           << " slideSegments=" << slideSegments << " cutGraph=";
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      sphere.mesh.F, static_cast<std::size_t>(sphere.mesh.V.rows()),
+      sphere.mesh.F, static_cast<std::size_t>(sphere.mesh.V.rows()), sphere.mesh.V,
       *sphere.sourceAuthority, *sphere.atlas, network);
   if (cutGraph) {
     receipt << "built";
@@ -19265,7 +19354,7 @@ TEST(TraceTerminationCorrection,
 
   // Without the stop the canonical cut search is exhausted before cellularity.
   const auto unstagedCut = directional::geometry::SurfaceCutGraph::make(
-      sphere.mesh.F, vertexCount, *sphere.sourceAuthority, *sphere.atlas,
+      sphere.mesh.F, vertexCount, sphere.mesh.V, *sphere.sourceAuthority, *sphere.atlas,
       unstaged.value());
   ASSERT_FALSE(unstagedCut);
   EXPECT_EQ(directional::geometry::SurfaceCutGraphErrorCode::
@@ -19286,7 +19375,7 @@ TEST(TraceTerminationCorrection,
 
   // With the stop the canonical cut graph is certified cellular.
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      sphere.mesh.F, vertexCount, *sphere.sourceAuthority, *sphere.atlas,
+      sphere.mesh.F, vertexCount, sphere.mesh.V, *sphere.sourceAuthority, *sphere.atlas,
       network);
   ASSERT_TRUE(cutGraph) << directional::geometry::
                                surface_cut_graph_error_code_name(
@@ -26909,7 +26998,7 @@ std::optional<SphereLayoutBaseline> build_sphere_layout_baseline(const double le
                       fixture.rails);
   if (!network) return std::nullopt;
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      fixture.mesh.F, vertexCount, *fixture.sourceAuthority, *fixture.atlas,
+      fixture.mesh.F, vertexCount, fixture.mesh.V, *fixture.sourceAuthority, *fixture.atlas,
       network.value());
   if (!cutGraph) return std::nullopt;
   auto topology = directional::geometry::GlobalTopologyPlan::make(fixture.mesh.F, vertexCount,
@@ -28488,7 +28577,7 @@ TEST(FieldAlignedCurveNetwork, SphereAutoFieldRegionCornersReadThroughCrossings)
       << "the network must contain a crossing, or the reader is not exercised";
   const auto vertexCount = static_cast<std::size_t>(fixture.mesh.V.rows());
   const auto cutGraph = directional::geometry::SurfaceCutGraph::make(
-      fixture.mesh.F, vertexCount, *fixture.sourceAuthority, *fixture.atlas, network.value());
+      fixture.mesh.F, vertexCount, fixture.mesh.V, *fixture.sourceAuthority, *fixture.atlas, network.value());
   ASSERT_TRUE(cutGraph.has_value());
   const auto topology = directional::geometry::GlobalTopologyPlan::make(
       fixture.mesh.F, vertexCount, *fixture.sourceAuthority, network.value(), cutGraph.value());

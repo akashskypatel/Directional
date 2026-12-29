@@ -690,6 +690,7 @@ using CandidateResult =
 /** Test-only reference seam: same canonical candidate search with S4 disabled. */
 [[nodiscard]] CandidateResult canonical_candidate_without_s4_for_test(
     const Eigen::MatrixXi &sourceFaces, std::size_t sourceVertexCount,
+    const Eigen::MatrixXd &sourceVertices,
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
     const FieldAlignedCurveNetwork &network,

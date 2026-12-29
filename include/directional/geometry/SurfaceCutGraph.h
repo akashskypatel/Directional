@@ -314,6 +314,7 @@ enum class SurfaceCutGraphErrorCode : std::uint8_t {
   CutSearchExhaustedBeforeCellularity = 5,
   EmptyNetworkOnClosedSurface = 6,
   SourceFaceOwnershipNotEstablished = 7,
+  NonFiniteSourceGeometry = 8,
 };
 
 struct SurfaceCutGraphTraceEventPositionCandidate {
@@ -398,11 +399,13 @@ class SurfaceCutGraph {
 public:
   [[nodiscard]] static SurfaceCutGraphBuildResult make(
       const Eigen::MatrixXi &sourceFaces, std::size_t sourceVertexCount,
+      const Eigen::MatrixXd &sourceVertices,
       const SourceTopologyRegions &sourceAuthority,
       const authority::FieldTransportAtlas &fieldTransportAtlas,
       const FieldAlignedCurveNetwork &network);
   [[nodiscard]] static SurfaceCutGraphBuildResult make_from_candidate(
       const Eigen::MatrixXi &sourceFaces, std::size_t sourceVertexCount,
+      const Eigen::MatrixXd &sourceVertices,
       const SourceTopologyRegions &sourceAuthority,
       const authority::FieldTransportAtlas &fieldTransportAtlas,
       const FieldAlignedCurveNetwork &network,

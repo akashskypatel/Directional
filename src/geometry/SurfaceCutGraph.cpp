@@ -13,10 +13,15 @@
 #include "ThirdEdgeSideOwner.h"
 
 #include <algorithm>
+#include <cmath>
+#include <functional>
 #include <map>
 #include <numeric>
-#include <set>
+#include <optional>
+#include <queue>
 #include <tuple>
+#include <variant>
+#include <set>
 #include <utility>
 
 namespace directional::geometry {
@@ -411,6 +416,146 @@ std::optional<std::set<authority::SourceEdgeTopologyKey>> proposal_tree_cotree_c
   for(const auto &[edge,incident]:topology.incidentFaces){if(incident.size()!=2U||barriers.count(edge))continue;auto first=faceIndex.find(incident[0]);auto second=faceIndex.find(incident[1]);if(first==faceIndex.end()||second==faceIndex.end())continue;if(unite(first->second,second->second))++dualTreeEdges;else cuts.insert(edge);}
   if(dualTreeEdges+1U!=component.size()) return std::nullopt;
   return cuts;
+}
+
+
+// Shortest cut rule for a ring: a component with exactly two boundary loops
+// (mandatory edges on its boundary) and Euler characteristic 0, i.e. an annulus.
+// The arc is one path between the two loops, chosen to minimise (length, edge
+// count) lexicographically. Lengths come from the source positions and are
+// summed along the path in Dijkstra order. Entries that tie on cost are settled
+// by their last edge key, then by vertex number. Components with three or more
+// loops, or with another Euler characteristic, return no arc and keep the
+// dual-spanning-tree proposal.
+using ConnectingArcResult =
+    std::variant<std::vector<authority::SourceEdgeTopologyKey>, SurfaceCutGraphError>;
+
+ConnectingArcResult connecting_arc_for_component(
+    const SourceTopologyIndex &topology,
+    const std::vector<authority::SourceFaceTopologyKey> &component,
+    const std::set<authority::SourceEdgeTopologyKey> &barriers,
+    const std::set<authority::SourceEdgeTopologyKey> &mandatory,
+    const Eigen::MatrixXd &sourceVertices) {
+  using Edge = authority::SourceEdgeTopologyKey;
+  std::vector<Edge> arc;
+  std::set<std::size_t> boundary;
+  std::map<std::size_t, std::size_t> parent;
+  const auto root = [&parent](std::size_t v) {
+    while (parent.at(v) != v) v = parent.at(v);
+    return v;
+  };
+  for (const auto &faceKey : component) {
+    for (const auto &edge : topology.faces.at(faceKey).edges) {
+      if (mandatory.count(edge) == 0U) continue;
+      const std::size_t a = edge.first().index(), b = edge.second().index();
+      boundary.insert(a);
+      boundary.insert(b);
+      parent.emplace(a, a);
+      parent.emplace(b, b);
+      const auto ra = root(a), rb = root(b);
+      if (ra != rb) parent[std::max(ra, rb)] = std::min(ra, rb);
+    }
+  }
+  std::set<std::size_t> loops;
+  for (const auto v : boundary) loops.insert(root(v));
+  if (loops.size() != 2U) return arc;
+  {
+    // Euler characteristic of the component as a cell complex: 0 for an annulus.
+    std::set<std::size_t> vertices;
+    std::set<Edge> edges;
+    for (const auto &faceKey : component) {
+      for (const auto &edge : topology.faces.at(faceKey).edges) {
+        edges.insert(edge);
+        vertices.insert(edge.first().index());
+        vertices.insert(edge.second().index());
+      }
+    }
+    const auto euler = static_cast<long long>(vertices.size()) -
+                       static_cast<long long>(edges.size()) +
+                       static_cast<long long>(component.size());
+    if (euler != 0) return arc;
+  }
+  const std::size_t firstRoot = root(*boundary.begin());
+
+  std::set<Edge> usable;
+  for (const auto &faceKey : component) {
+    for (const auto &edge : topology.faces.at(faceKey).edges) {
+      if (barriers.count(edge) == 0U) usable.insert(edge);
+    }
+  }
+  std::map<std::size_t, std::vector<std::pair<std::size_t, Edge>>> adjacency;
+  for (const auto &edge : usable) {
+    const auto incident = topology.incidentFaces.find(edge);
+    if (incident == topology.incidentFaces.end() || incident->second.size() != 2U)
+      continue;
+    const std::size_t a = edge.first().index(), b = edge.second().index();
+    adjacency[a].push_back({b, edge});
+    adjacency[b].push_back({a, edge});
+  }
+  const auto edge_length = [&sourceVertices](const Edge &edge) {
+    const auto a = static_cast<Eigen::Index>(edge.first().index());
+    const auto b = static_cast<Eigen::Index>(edge.second().index());
+    double sum = 0.0;
+    for (Eigen::Index k = 0; k < 3; ++k) {
+      const double d = sourceVertices(b, k) - sourceVertices(a, k);
+      sum += d * d;
+    }
+    return std::sqrt(sum);
+  };
+
+  struct Label {
+    double length;
+    std::size_t hops;
+  };
+  using Entry = std::tuple<double, std::size_t, std::optional<Edge>, std::size_t>;
+  std::map<std::size_t, Label> best;
+  std::map<std::size_t, std::pair<std::size_t, Edge>> predecessor;
+  std::set<std::size_t> settled;
+  std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> queue;
+  for (const auto v : boundary) {
+    if (root(v) != firstRoot) continue;
+    best.insert_or_assign(v, Label{0.0, 0U});
+    queue.push({0.0, 0U, std::nullopt, v});
+  }
+  while (!queue.empty()) {
+    const auto [length, hops, lastEdge, v] = queue.top();
+    queue.pop();
+    (void)lastEdge;
+    if (settled.count(v) != 0U) continue;
+    const Label &label = best.at(v);
+    if (label.length != length || label.hops != hops) continue;
+    settled.insert(v);
+    if (boundary.count(v) != 0U && root(v) != firstRoot) {
+      for (auto step = predecessor.find(v); step != predecessor.end();
+           step = predecessor.find(step->second.first)) {
+        arc.push_back(step->second.second);
+      }
+      return arc;
+    }
+    const auto neighbours = adjacency.find(v);
+    if (neighbours == adjacency.end()) continue;
+    for (const auto &[w, edge] : neighbours->second) {
+      if (settled.count(w) != 0U) continue;
+      const double candidate = length + edge_length(edge);
+      if (!std::isfinite(candidate))
+        return cut_error(SurfaceCutGraphErrorCode::NonFiniteSourceGeometry);
+      const std::size_t candidateHops = hops + 1U;
+      const auto known = best.find(w);
+      const bool take =
+          known == best.end() || candidate < known->second.length ||
+          (candidate == known->second.length &&
+           candidateHops < known->second.hops) ||
+          (candidate == known->second.length &&
+           candidateHops == known->second.hops &&
+           edge < predecessor.at(w).second);
+      if (take) {
+        best.insert_or_assign(w, Label{candidate, candidateHops});
+        predecessor.insert_or_assign(w, std::make_pair(v, edge));
+        queue.push({candidate, candidateHops, std::optional<Edge>(edge), w});
+      }
+    }
+  }
+  return arc;
 }
 
 using CertificateResult = std::variant<SurfaceCutGraphCellularityCertificate, SurfaceCutGraphError>;
@@ -1072,11 +1217,13 @@ thread_local surface_cut_graph_test_detail::S4ExecutionDiagnostics
 
 CandidateResult canonical_candidate(
     const Eigen::MatrixXi &sourceFaces, const std::size_t sourceVertexCount,
+    const Eigen::MatrixXd &sourceVertices,
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
     const FieldAlignedCurveNetwork &network, const bool enableS4,
     surface_cut_graph_test_detail::S4ExecutionDiagnostics *diagnostics) {
   using namespace embedded_graph_topology_detail;
+  if(sourceVertices.rows()!=static_cast<Eigen::Index>(sourceVertexCount)||sourceVertices.cols()!=3)return cut_error(SurfaceCutGraphErrorCode::InvalidSourceBinding);
   const auto topology=build_source_index(sourceFaces,sourceVertexCount,sourceAuthority); if(!topology.has_value())return cut_error(SurfaceCutGraphErrorCode::InvalidSourceBinding);
   if(!fieldTransportAtlas.matches_source_faces(sourceFaces,sourceAuthority,sourceVertexCount)||!fieldTransportAtlas.quadrangulability().established())return cut_error(SurfaceCutGraphErrorCode::InvalidAtlasBinding);
   if(network.source_digest()!=fieldTransportAtlas.quadrangulability().source_digest()||network.atlas_digest()!=authority::field_transport_atlas_hash(fieldTransportAtlas))return cut_error(SurfaceCutGraphErrorCode::InvalidNetworkBinding);
@@ -1194,7 +1341,7 @@ CandidateResult canonical_candidate(
 
     ++certificationAttemptIndex;
     std::set<authority::SourceEdgeTopologyKey> barriers=mandatory;barriers.insert(traceCrossed.begin(),traceCrossed.end());barriers.insert(cuts.begin(),cuts.end());const auto components=proposal_components(*topology,barriers);bool added=false;std::optional<authority::SourceFaceTopologyKey> blockedLocus;std::vector<std::vector<authority::SourceFaceTopologyKey>> nonDiscComponents;
-    for(const auto &component:components){const auto disc=proposal_component_is_disc(*topology,component,barriers);if(!disc.has_value())return cut_error(SurfaceCutGraphErrorCode::NonManifoldSource);if(*disc)continue;nonDiscComponents.push_back(component);if(!component.empty()&&!blockedLocus.has_value())blockedLocus=component.front();const auto proposed=proposal_tree_cotree_cut_edges(*topology,component,barriers);if(!proposed.has_value())continue;for(const auto &edge:*proposed){if(mandatory.count(edge)||slideCarriers.count(edge))continue;added=cuts.insert(edge).second||added;}}
+    for(const auto &component:components){const auto disc=proposal_component_is_disc(*topology,component,barriers);if(!disc.has_value())return cut_error(SurfaceCutGraphErrorCode::NonManifoldSource);if(*disc)continue;nonDiscComponents.push_back(component);if(!component.empty()&&!blockedLocus.has_value())blockedLocus=component.front();const auto connecting=connecting_arc_for_component(*topology,component,barriers,mandatory,sourceVertices);if(const auto *failure=std::get_if<SurfaceCutGraphError>(&connecting))return *failure;{const auto &arcEdges=std::get<std::vector<authority::SourceEdgeTopologyKey>>(connecting);if(!arcEdges.empty()){for(const auto &edge:arcEdges)added=cuts.insert(edge).second||added;continue;}}const auto proposed=proposal_tree_cotree_cut_edges(*topology,component,barriers);if(!proposed.has_value())continue;for(const auto &edge:*proposed){if(mandatory.count(edge)||slideCarriers.count(edge))continue;added=cuts.insert(edge).second||added;}}
     if(added)continue;
 
     // The source-face barrier partition is only a conservative proposal
@@ -1281,12 +1428,13 @@ S4ExecutionDiagnostics last_s4_execution_diagnostics() noexcept {
 
 CandidateResult canonical_candidate_without_s4_for_test(
     const Eigen::MatrixXi &sourceFaces, const std::size_t sourceVertexCount,
+    const Eigen::MatrixXd &sourceVertices,
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
     const FieldAlignedCurveNetwork &network,
     S4ExecutionDiagnostics *diagnostics) {
   if (diagnostics != nullptr) *diagnostics = S4ExecutionDiagnostics{};
-  return canonical_candidate(sourceFaces, sourceVertexCount, sourceAuthority,
+  return canonical_candidate(sourceFaces, sourceVertexCount, sourceVertices, sourceAuthority,
                              fieldTransportAtlas, network, false, diagnostics);
 }
 
@@ -1331,13 +1479,14 @@ std::set<authority::SourceEdgeTopologyKey> prune_dead_end_cut_arcs(
 
 SurfaceCutGraphBuildResult SurfaceCutGraph::make(
     const Eigen::MatrixXi &sourceFaces, const std::size_t sourceVertexCount,
+    const Eigen::MatrixXd &sourceVertices,
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
     const FieldAlignedCurveNetwork &network) {
   g_lastS4ExecutionDiagnostics =
       surface_cut_graph_test_detail::S4ExecutionDiagnostics{};
   const auto candidate = canonical_candidate(
-      sourceFaces, sourceVertexCount, sourceAuthority, fieldTransportAtlas,
+      sourceFaces, sourceVertexCount, sourceVertices, sourceAuthority, fieldTransportAtlas,
       network, true, &g_lastS4ExecutionDiagnostics);
   if (const auto *failure = std::get_if<SurfaceCutGraphError>(&candidate))
     return SurfaceCutGraphBuildResult(*failure);
@@ -1351,11 +1500,12 @@ SurfaceCutGraphBuildResult SurfaceCutGraph::make(
 
 SurfaceCutGraphBuildResult SurfaceCutGraph::make_from_candidate(
     const Eigen::MatrixXi &sourceFaces, const std::size_t sourceVertexCount,
+    const Eigen::MatrixXd &sourceVertices,
     const SourceTopologyRegions &sourceAuthority,
     const authority::FieldTransportAtlas &fieldTransportAtlas,
     const FieldAlignedCurveNetwork &network, SurfaceCutGraphCandidate candidate) {
   const auto canonical = canonical_candidate(
-      sourceFaces, sourceVertexCount, sourceAuthority, fieldTransportAtlas,
+      sourceFaces, sourceVertexCount, sourceVertices, sourceAuthority, fieldTransportAtlas,
       network, true, nullptr);
   if (const auto *failure = std::get_if<SurfaceCutGraphError>(&canonical))
     return SurfaceCutGraphBuildResult(*failure);
@@ -1380,7 +1530,7 @@ SurfaceCutGraphBuildResult SurfaceCutGraph::make_from_candidate(
       candidate_hash(wanted)));
 }
 
-const char *surface_cut_graph_error_code_name(const SurfaceCutGraphErrorCode code) noexcept {switch(code){case SurfaceCutGraphErrorCode::InvalidSourceBinding:return "InvalidSourceBinding";case SurfaceCutGraphErrorCode::InvalidAtlasBinding:return "InvalidAtlasBinding";case SurfaceCutGraphErrorCode::InvalidNetworkBinding:return "InvalidNetworkBinding";case SurfaceCutGraphErrorCode::NonManifoldSource:return "NonManifoldSource";case SurfaceCutGraphErrorCode::CellularityNotEstablished:return "CellularityNotEstablished";case SurfaceCutGraphErrorCode::CutSearchExhaustedBeforeCellularity:return "CutSearchExhaustedBeforeCellularity";case SurfaceCutGraphErrorCode::EmptyNetworkOnClosedSurface:return "EmptyNetworkOnClosedSurface";case SurfaceCutGraphErrorCode::SourceFaceOwnershipNotEstablished:return "SourceFaceOwnershipNotEstablished";}return "Unknown";}
+const char *surface_cut_graph_error_code_name(const SurfaceCutGraphErrorCode code) noexcept {switch(code){case SurfaceCutGraphErrorCode::InvalidSourceBinding:return "InvalidSourceBinding";case SurfaceCutGraphErrorCode::InvalidAtlasBinding:return "InvalidAtlasBinding";case SurfaceCutGraphErrorCode::InvalidNetworkBinding:return "InvalidNetworkBinding";case SurfaceCutGraphErrorCode::NonManifoldSource:return "NonManifoldSource";case SurfaceCutGraphErrorCode::CellularityNotEstablished:return "CellularityNotEstablished";case SurfaceCutGraphErrorCode::CutSearchExhaustedBeforeCellularity:return "CutSearchExhaustedBeforeCellularity";case SurfaceCutGraphErrorCode::EmptyNetworkOnClosedSurface:return "EmptyNetworkOnClosedSurface";case SurfaceCutGraphErrorCode::SourceFaceOwnershipNotEstablished:return "SourceFaceOwnershipNotEstablished";case SurfaceCutGraphErrorCode::NonFiniteSourceGeometry:return "NonFiniteSourceGeometry";}return "Unknown";}
 const char *surface_cut_candidate_class_name(const SurfaceCutCandidateClass c) noexcept {switch(c){case SurfaceCutCandidateClass::Admissible:return "Admissible";case SurfaceCutCandidateClass::MandatoryAlreadyPresent:return "MandatoryAlreadyPresent";case SurfaceCutCandidateClass::TraceInteriorCrossing:return "TraceInteriorCrossing";case SurfaceCutCandidateClass::TraceSlideCarrier:return "TraceSlideCarrier";}return "Unknown";}
 const char *surface_cut_graph_complex_kind_name(const SurfaceCutGraphComplexKind kind) noexcept {switch(kind){case SurfaceCutGraphComplexKind::ActualEmbeddedGraph:return "actualEmbeddedGraph";}return "Unknown";}
 const char *surface_cut_graph_source_face_ownership_status_name(

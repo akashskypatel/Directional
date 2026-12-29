@@ -68,6 +68,8 @@ These are logical contracts, not additional C++ symbols already available. The e
 | A8 Optional improvement | New immutable candidate with unchanged hard plan. Rebuild affected geometry and run A7 again. Keep the original only if independently valid | Replace floating placement on the strict route |
 | A9 Publication | Bind the report to the exact chosen payload and policy. Publish only a permitted [disposition](DESIGN.md#product-contract-and-disposition). Validate loss during serialization separately | `RemeshResult`, diagnostics and application adapters |
 
+In a ring (a component with exactly two boundary loops and Euler characteristic 0), the A2a′ cut is the shortest source-edge path between the two loops (by source length, then edge count, then lowest edge key); components with three or more loops keep the dual-spanning-tree proposal.
+
 **Two dependencies change the order of work.** First, A2b needs sector and template feasibility *before* A3. Separate this from the current post-schedule `CornerSides` step that also reads counts. A tensor region contributes opposite-side equations, while a general fill may require only parity and bounds. Second, A4 must return geometry sufficient for an overlay, including all path fragments. A6 reconciles these witnesses across the quotient. A corner-to-triangle lookup alone cannot establish coverage.
 
 ### Dispatch, evidence and isolation

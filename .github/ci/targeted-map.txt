@@ -129,6 +129,7 @@ tests/SurfaceCellTracingDisplayTests.cpp directional_compiled_api_tests Coincide
 tests/SurfaceCellTracingDisplayTests.cpp directional_compiled_api_tests SourcePointPublisher.*:RegionQuadSupportInteriorSnap.* # source points published onto a source feature within its threshold, and interior snap refusals
 tests/SurfaceCellTracingDisplayTests.cpp directional_compiled_api_tests RegionFillTorusBands.* # torus bands: each band repeats its seam arc; fragments, disc triangulation, square map, refusal
 tests/SurfaceCellTracingDisplayTests.cpp directional_compiled_api_tests RailCornerSides.* # rail corners: straight rail nodes from the field, four corners per torus band, refusals keyed by vertex
+tests/SurfaceCellTracingDisplayTests.cpp directional_compiled_api_tests TorusCutRule.* # torus cut rule: renumbered torus cut arcs end on the same ring position
 tests/SurfaceCellTracingDisplayTests.cpp directional_compiled_api_tests RegionQuadLiftReference.* # region quad lift certification (certify_region_quad_lift): convex, edge and interior corners, refusals
 src/**/*.cpp directional_compiled_api_tests StrictRouteSolverTokens.* # every library source: strict-route files must keep their forbidden solver tokens on the allowlist (E02-T11)
 include/directional/diagnostics/RemeshDiagnostics.h directional_compiled_api_tests StrictRouteSolverTrap.* # the floating-solve trap API (E02-T11)
